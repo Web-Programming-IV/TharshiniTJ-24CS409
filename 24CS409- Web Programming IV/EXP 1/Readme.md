@@ -1,21 +1,32 @@
+# EXPERIMENT 01
 
-Aim
-To understand the MERN stack architecture (MongoDB, Express.js, React.js, Node.js) and build the login page and landing page of the Campus Voice complaint portal using a React (Vite) frontend, an Express.js REST backend and a MongoDB database.
+## Title
 
+Introduction to MERN Stack (Campus Voice Complaint Portal Setup)
 
-Algorithm
-1.	Start the MongoDB server locally on mongodb://127.0.0.1:27017.
-2.	Design Mongoose schemas for User and Complaint in server/models.js.
-3.	Create the Express server in server/server.js with the login and complaint list endpoints.
-4.	Seed sample users and complaints into MongoDB using server/seed.js.
-5.	Configure the React + Vite frontend to proxy /api requests to http://localhost:5000.
-6.	Build the login page and landing page in client/src/App.jsx, using client/src/api.js to call the backend.
-7.	Run the backend (port 5000) and frontend (port 5173) and verify login and the landing page in the browser.
+## Aim
 
+To understand the MERN stack architecture (`MongoDB`, `Express.js`, `React.js`, `Node.js`) and build the login page and landing page of the Campus Voice complaint portal using a React (Vite) frontend, an Express.js REST backend, and a MongoDB database.
 
+## Algorithm
 
-Program
-server/models.js
+1. Start the MongoDB server locally on `mongodb://127.0.0.1:27017`.
+2. Design Mongoose schemas for `User` and `Complaint` in `server/models.js`.
+3. Create the Express server in `server/server.js` with the `POST /api/auth/login` and `GET /api/complaints` endpoints.
+4. Seed sample users and complaints into MongoDB using `server/seed.js`.
+5. Configure the React + Vite frontend in `client/vite.config.js` to proxy `/api` requests to `http://localhost:5000`.
+6. Build the login page and landing page in `client/src/App.jsx`, using `client/src/api.js` to call the backend.
+7. Run the backend (port `5000`) and frontend (port `5173`) and verify login and the landing page in the browser.
+
+## Software Required
+
+MongoDB / Node.js / Express.js / React
+
+## Program
+
+### `server/models.js`
+
+```js
 const m = require("mongoose");
 const User = m.model("User", new m.Schema({ name: String, email: { type: String, unique: true, lowercase: true }, password: String, role: { type: String, enum: ["student", "admin"] } }));
 const Complaint = m.model("Complaint", new m.Schema({
@@ -24,7 +35,11 @@ const Complaint = m.model("Complaint", new m.Schema({
   owner: { type: m.Schema.Types.ObjectId, ref: "User" }
 }, { timestamps: true }));
 module.exports = { User, Complaint };
-server/seed.js
+```
+
+### `server/seed.js`
+
+```js
 require("dotenv").config();
 const mongoose = require("mongoose"), bcrypt = require("bcryptjs");
 const { User, Complaint } = require("./models");
@@ -45,13 +60,17 @@ const { User, Complaint } = require("./models");
   console.log("Seeded. Admin: admin@campus.edu / admin123 | Student: student@campus.edu / student123");
   process.exit(0);
 })();
-server/server.js
+```
+
+### `server/server.js`
+
+```js
 require("dotenv").config();
 const express = require("express"), mongoose = require("mongoose"), cors = require("cors"), bcrypt = require("bcryptjs"), jwt = require("jsonwebtoken");
 const { User, Complaint } = require("./models");
 const app = express(), SECRET = process.env.JWT_SECRET || "dev-secret";
 app.use(cors(), express.json());
- 
+
 const auth = () => (req, res, next) => {
   try {
     const u = jwt.verify((req.headers.authorization || "").replace("Bearer ", ""), SECRET);
@@ -60,7 +79,7 @@ const auth = () => (req, res, next) => {
 };
 // The owner id is never sent to the client.
 const pub = (c) => ({ id: c.cid, title: c.title, status: c.status });
- 
+
 app.post("/api/auth/login", async (req, res) => {
   const { email, password, role } = req.body;
   const u = await User.findOne({ email: (email || "").toLowerCase(), role });
@@ -71,28 +90,34 @@ app.get("/api/complaints", auth(), async (req, res) => {
   const q = req.user.role === "student" ? { owner: req.user.id } : {};
   res.json((await Complaint.find(q).sort("-createdAt")).map(pub));
 });
- 
+
 mongoose.connect(process.env.MONGO_URI || "mongodb://127.0.0.1:27017/campus_complaints")
   .then(() => app.listen(process.env.PORT || 5000, () => console.log("API running on port " + (process.env.PORT || 5000))))
   .catch((e) => { console.error("MongoDB connection failed:", e.message); process.exit(1); });
-client/vite.config.js
+```
+
+### `client/vite.config.js`
+
+```js
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 export default defineConfig({ plugins: [react()], server: { port: 5173, proxy: { "/api": "http://localhost:5000" } } });
-client/src/api.js
+```
+
+### `client/src/api.js`
+
+```js
 export const api = async (path, method = "GET", body) => {
   const r = await fetch("/api" + path, { method, headers: { "Content-Type": "application/json", Authorization: "Bearer " + (localStorage.getItem("token") || "") }, body: body && JSON.stringify(body) });
   const d = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(d.error || "Something went wrong");
   return d;
 };
-client/src/main.jsx
-import React from "react";
-import { createRoot } from "react-dom/client";
-import App from "./App.jsx";
-import "./styles.css";
-createRoot(document.getElementById("root")).render(<App />);
-client/src/App.jsx
+```
+
+### `client/src/App.jsx`
+
+```jsx
 import { useEffect, useState } from "react";
 import { api } from "./api";
 
@@ -149,8 +174,16 @@ export default function App() {
     <main><Home cs={cs} /></main>
   </>);
 }
+```
 
+## Output
 
+![Figure 1.1: Campus Voice Login Screen](./Output/01_login_screen.png)
 
-Result
-The login page and landing page of the Campus Voice MERN application were successfully executed, with the React frontend (port 5173) fetching data from MongoDB through the Express.js API (port 5000).
+![Figure 1.2: Student Dashboard](./Output/02_student_dashboard.png)
+
+![Figure 1.3: Admin Dashboard](./Output/03_admin_dashboard.png)
+
+## Result
+
+The login page and landing page of the Campus Voice MERN application were successfully executed, with the React frontend (port `5173`) fetching data from MongoDB through the Express.js API (port `5000`).
